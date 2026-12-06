@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+# Preserve Debian OS identity and repositories for update compatibility.
+update-icon-caches /usr/share/icons/hicolor || true
+systemctl enable NetworkManager.service lightdm.service
+# Light locker is the real session locker. Avoid running two lockers.
+if [ -e /etc/xdg/autostart/xfce4-screensaver.desktop ]; then
+ mkdir -p /etc/skel/.config/autostart
+ printf '[Desktop Entry]\nType=Application\nName=Xfce Screensaver\nHidden=true\n' > /etc/skel/.config/autostart/xfce4-screensaver.desktop
+fi

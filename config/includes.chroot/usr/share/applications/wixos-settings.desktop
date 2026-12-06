@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Configurações WixOs
+Comment=Informações e ajustes do sistema
+Exec=wixos-settings
+Icon=wixos
+Terminal=false
+Categories=Settings;System;

@@ -1,0 +1,51 @@
+WixOs 1.0 Alpha — projeto de distribuição Linux x86-64
+=====================================================
+
+ESTADO: código-fonte e configuração de compilação; NÃO é uma ISO pronta.
+A compilação completa e o boot ainda não foram testados. O ambiente que
+criou este projeto não possui acesso aos repositórios Debian nem recursos
+para montar o sistema de arquivos. Os componentes gráficos são protótipos.
+
+BASE E DESIGN
+Debian 13 (trixie), Linux, XFCE, LightDM e Light Locker. O tema WixGlass
+usa fundos escuros, transparência e cantos arredondados onde o GTK permite.
+Não é o compositor Liquid Glass da Apple; a refração e o blur real não
+estão implementados. As janelas e o bloqueio usam componentes Linux reais.
+O painel de informações detecta o tipo de aparelho via SMBIOS/DMI e bateria;
+quando não consegue identificar, exibe um ícone neutro, nunca inventa dados.
+As outras páginas de configurações abrem ferramentas reais do XFCE/Debian.
+Os aplicativos principais são Firefox ESR, Thunar, Mousepad, VLC, Terminal.
+O driver Nouveau/Mesa é o padrão para NVIDIA; o proprietário não está incluso.
+
+COMO GERAR A ISO (em uma VM Debian 13 ou computador Debian 13)
+1. Use uma VM com 4 núcleos, 8 GB de RAM e 40 GB de disco virtual ou mais.
+   Debian oficial: https://www.debian.org/distrib/
+   No Windows, uma VM VirtualBox ou VMware é adequada. Não use WSL.
+2. Extraia este ZIP dentro da VM, no disco Linux (não em pasta compartilhada).
+3. Abra o terminal na pasta WixOs-1.0-alpha. Execute:
+       sudo bash build.sh
+   O comando instala ferramentas de build no Debian da VM e baixa pacotes.
+   Não formata discos. Precisa de internet e 25 GB livres para iniciar.
+4. Se terminar com sucesso, o resultado fica em:
+       dist/WixOs-1.0-alpha-amd64.iso
+       dist/SHA256SUMS
+   O log fica em build/build.log. O tamanho da ISO depende dos pacotes.
+5. Crie uma segunda VM e inicialize pela ISO. Use a opção Live para testar
+   sem instalar; o instalador Debian é incluído para uso futuro.
+   O usuário live usa a configuração de autenticação padrão do Debian Live.
+   O instalador deve pedir que você crie sua própria conta e senha.
+6. Antes de testar em hardware físico, faça backup; não escolha formatar
+   nem instalar sobre um disco que contenha dados importantes.
+
+ESTIMATIVAS (não medidas): ISO 2–4 GB; instalação 10–20 GB; RAM recomendada
+4–8 GB; disco virtual recomendado 40 GB para a compilação.
+Compatibilidade real com UEFI/BIOS, login, dock, GPU, Wi-Fi e instalação
+precisa ser verificada na ISO gerada. Secure Boot não foi testado.
+
+DOCUMENTAÇÃO
+https://live-team.pages.debian.net/live-manual/html/live-manual.en.html
+https://manpages.debian.org/trixie/live-build/lb_config.1.en.html
+
+Arquivos próprios do WixOs neste projeto podem ser usados, modificados e
+redistribuídos livremente. Os pacotes Debian que serão baixados mantêm
+suas licenças e avisos de copyright originais.

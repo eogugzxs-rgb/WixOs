@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=WixGlass
+Comment=Tema escuro WixOs
+[X-GNOME-Metatheme]
+GtkTheme=WixGlass
+IconTheme=Papirus-Dark
+MetacityTheme=Adwaita

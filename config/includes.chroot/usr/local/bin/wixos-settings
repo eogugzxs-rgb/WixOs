@@ -1,0 +1,69 @@
+#!/usr/bin/python3
+import sys, subprocess, shutil
+sys.path.insert(0,'/usr/local/lib/wixos')
+from hardware import gather
+import gi
+gi.require_version('Gtk','3.0')
+from gi.repository import Gtk, Gdk
+
+CSS=b'''window {background-color:#131a31;color:#f5f5ff;} .sidebar {background-color:#1c2440;padding:16px;} .section {background-color:#202b4a;border:1px solid #414e72;border-radius:16px;padding:16px;} .hero {background-image:linear-gradient(125deg,#25396b,#472a81);border-radius:20px;padding:22px;} .heading {font-size:26px;font-weight:bold;} .muted {color:#b9c4e6;} .nav {padding:10px;border-radius:9px;} .nav:selected {background-color:#6949c4;} button {padding:8px;}'''
+PAGES=[('Geral','preferences-system', [('Informações','Sobre este computador',None),('Aplicativos padrão','Navegador, arquivos e terminal',['xfce4-mime-settings']),('Sessão','Inicialização e sessão',['xfce4-session-settings'])]),('Tela','video-display',[('Monitores','Resolução, rotação e escala',['xfce4-display-settings'])]),('Rede e Internet','network-wireless',[('Conexões','Wi-Fi e Ethernet',['nm-connection-editor'])]),('Som','audio-volume-high',[('Áudio','Volume, entrada e saída',['pavucontrol'])]),('Bluetooth e dispositivos','preferences-desktop-peripherals',[('Bluetooth','Gerenciar dispositivos',['blueman-manager']),('Mouse e touchpad','Sensibilidade e botões',['xfce4-mouse-settings']),('Teclado','Layout e atalhos',['xfce4-keyboard-settings'])]),('Personalização','preferences-desktop-theme',[('Aparência','Temas, fontes e ícones',['xfce4-appearance-settings']),('Papel de parede','Plano de fundo e ícones',['xfdesktop-settings']),('Dock e barra superior','Organização dos painéis',['xfce4-panel','--preferences'])]),('Energia e bateria','battery',[('Energia','Suspensão e economia de energia',['xfce4-power-manager-settings'])]),('Notificações','preferences-system-notifications',[('Notificações','Alertas e modo não perturbe',['xfce4-notifyd-config'])]),('Privacidade e segurança','security-high',[('Bloquear sessão','Usa o bloqueio real do LightDM',['light-locker-command','--lock'])]),('WixOs Update','system-software-update',[('Pacotes e atualizações','Atualizações do Debian via Synaptic',['synaptic-pkexec'])]),('Informações','help-about',[])]
+
+def label(text,cls=None):
+    w=Gtk.Label(label=text,xalign=0); w.set_line_wrap(True); w.set_selectable(False)
+    if cls:w.get_style_context().add_class(cls)
+    return w
+
+def box(vertical=True,spacing=12,cls=None):
+    b=Gtk.Box(orientation=Gtk.Orientation.VERTICAL if vertical else Gtk.Orientation.HORIZONTAL,spacing=spacing)
+    if cls:b.get_style_context().add_class(cls)
+    return b
+
+def put(b,w,expand=False): b.pack_start(w,expand,expand,0)
+
+class Settings(Gtk.Window):
+    def __init__(self):
+        super().__init__(title='Configurações — WixOs'); self.set_default_size(980,650); self.set_size_request(690,440)
+        self.connect('destroy',Gtk.main_quit)
+        outer=box(False,0); self.add(outer)
+        side=box(True,12,'sidebar'); side.set_size_request(240,-1); put(outer,side)
+        title=label('WixOs  /  Configurações'); put(side,title)
+        self.search=Gtk.SearchEntry(); self.search.set_placeholder_text('Buscar configurações'); put(side,self.search)
+        navscroll=Gtk.ScrolledWindow(); navscroll.set_policy(Gtk.PolicyType.NEVER,Gtk.PolicyType.AUTOMATIC); put(side,navscroll,True)
+        self.nav=Gtk.ListBox(); self.nav.set_selection_mode(Gtk.SelectionMode.SINGLE); navscroll.add(self.nav)
+        self.nav.set_filter_func(lambda row: self.search.get_text().casefold() in row.page.casefold())
+        self.search.connect('search-changed',lambda *_:self.nav.invalidate_filter())
+        self.rows={}
+        for title,icon,_ in PAGES:
+            row=Gtk.ListBoxRow(); row.page=title; row.get_style_context().add_class('nav'); item=box(False,10); put(item,Gtk.Image.new_from_icon_name(icon,Gtk.IconSize.MENU)); put(item,label(title),True); row.add(item); self.nav.add(row); self.rows[title]=row
+        scroll=Gtk.ScrolledWindow(); scroll.set_policy(Gtk.PolicyType.NEVER,Gtk.PolicyType.AUTOMATIC); put(outer,scroll,True)
+        self.content=box(True,16); self.content.set_border_width(24); scroll.add(self.content)
+        self.nav.connect('row-selected',self.select); self.nav.select_row(self.rows['Geral']); self.show_all()
+    def select(self,_,row):
+        if row is None:return
+        for child in self.content.get_children():self.content.remove(child)
+        name=row.page; put(self.content,label(name,'heading'))
+        if name=='Informações': self.about()
+        else:
+            for title,description,cmd in next(p[2] for p in PAGES if p[0]==name):
+                card=box(False,14,'section'); texts=box(); put(texts,label(title)); put(texts,label(description,'muted')); put(card,texts,True)
+                button=Gtk.Button(label='Abrir  ›'); button.connect('clicked',lambda _,c=cmd:self.launch(c)); put(card,button); put(self.content,card)
+        self.content.show_all()
+    def launch(self,cmd):
+        if cmd is None:self.nav.select_row(self.rows['Informações']);return
+        if not shutil.which(cmd[0]): self.alert('Recurso não instalado neste sistema.');return
+        try:subprocess.Popen(cmd,start_new_session=True)
+        except OSError as e:self.alert(str(e))
+    def alert(self,message):
+        d=Gtk.MessageDialog(transient_for=self,modal=True,message_type=Gtk.MessageType.INFO,buttons=Gtk.ButtonsType.OK,text=message); d.run(); d.destroy()
+    def about(self):
+        h=gather(); hero=box(False,22,'hero'); image=Gtk.Image.new_from_file('/usr/share/wixos/'+h['kind']+'.svg'); image.set_pixel_size(100); put(hero,image)
+        stack=box(); put(stack,label('WixOs','heading')); put(stack,label(h['version'])); put(stack,label(h['device'],'muted')); put(hero,stack,True); put(self.content,hero)
+        section=box(True,10,'section')
+        for key,caption in [('model','Modelo'),('processor','Processador'),('memory','Memória RAM'),('graphics','Placa de vídeo'),('storage','Armazenamento'),('kernel','Kernel Linux'),('architecture','Arquitetura')]:
+            r=box(False,12); k=label(caption,'muted'); k.set_size_request(145,-1); put(r,k); v=label(h[key]); v.set_selectable(True); put(r,v,True); put(section,r); put(section,Gtk.Separator())
+        put(self.content,section); btn=Gtk.Button(label='Copiar informações'); btn.connect('clicked',lambda *_:Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text('\n'.join(f'{k}: {v}' for k,v in h.items()),-1)); put(self.content,btn)
+        put(self.content,label('Base Debian 13 · XFCE · informações lidas do próprio hardware','muted'))
+
+provider=Gtk.CssProvider(); provider.load_from_data(CSS); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),provider,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+Settings(); Gtk.main()

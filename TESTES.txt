@@ -1,0 +1,6 @@
+Hardware: OK (5 classificações e leitura local)
+Python OK: hardware.py
+Python OK: wixos-settings
+XML/SVG: OK
+Shell: OK (sintaxe)
+Não testa dependências Debian, interface GTK, boot, nem a ISO.
